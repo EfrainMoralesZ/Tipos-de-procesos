@@ -31,16 +31,15 @@ _PALABRAS_EXCEPCION = [
 # Valores que estaban fijos en ProcesosV4.py; se usan para crear reglas.json si no existe o está dañado
 REGLAS_POR_DEFECTO = {
     "normas_adherible": [
-        'NOM-050-SCFI-2004', 'NOM-121-SCFI-2004', 'NOM-015-SCFI-2007',
-        'NOM-024-SCFI-2013', 'NOM-141-SSA1/SCFI-2012', 'NOM004TEXX', 'NOM020INS',
-        'NOM-115-STPS-2009', 'NOM-189-SSA1/SCFI-2018',
+        'NOM-050-SCFI-2004', 'NOM-015-SCFI-2007',
+        'NOM-024-SCFI-2013', 'NOM-141-SSA1/SCFI-2012',
+        'NOM-189-SSA1/SCFI-2018',
     ],
     "normas_costura": ['NOM-004-SE-2021', 'NOM-020-SCFI-1997', 'NOM004', 'NOM020'],
     "normas_validas": [
-        '003', 'NOM-004-SE-2021', '008', 'NOM-015-SCFI-2007', '020', 'NOM-020-SCFI-1997',
-        'NOM-024-SCFI-2013', '035', 'NOM-050-SCFI-2004', '051', '116', 'NOM-141-SSA1/SCFI-2012',
-        '142', '173', '185', '186', 'NOM-189-SSA1/SCFI-2018', '192', '199', '235',
-        'NOM-115-STPS-2009', 'NOM-121-SCFI-2004',
+        'NOM-004-SE-2021', 'NOM-015-SCFI-2007','NOM-020-SCFI-1997',
+        'NOM-024-SCFI-2013', 'NOM-050-SCFI-2004', 'NOM-141-SSA1/SCFI-2012',
+        'NOM-189-SSA1/SCFI-2018',
     ],
     "excepciones": [
         {"nombre": "Excepción NOM-004", "normas": ['NOM-004-SE-2021', 'NOM004'],
@@ -55,8 +54,6 @@ REGLAS_POR_DEFECTO = {
         {"numero": "20", "norma": "NOM-020-SCFI-1997"},
         {"numero": "24", "norma": "NOM-024-SCFI-2013"},
         {"numero": "50", "norma": "NOM-050-SCFI-2004"},
-        {"numero": "115", "norma": "NOM-115-STPS-2009"},
-        {"numero": "121", "norma": "NOM-121-SCFI-2004"},
         {"numero": "141", "norma": "NOM-141-SSA1/SCFI-2012"},
         {"numero": "189", "norma": "NOM-189-SSA1/SCFI-2018"},
     ],

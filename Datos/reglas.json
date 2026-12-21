@@ -20,6 +20,27 @@
         "NOM-141-SSA1/SCFI-2012",
         "NOM-189-SSA1/SCFI-2018"
     ],
+    "revision_tipos_excluidos": [
+        "CUMPLE",
+        "SIN NORMA"
+    ],
+    "revision_productos_excluidos": [
+        "BALON",
+        "BICICLETA",
+        "CALCETIN",
+        "TOALLA",
+        "PESA",
+        "MANCUERNA",
+        "BASTON",
+        "DISCO",
+        "MESA + PLASTICO",
+        "MESA + METAL",
+        "MESA + METALICA",
+        "SILLA PLEGABLE",
+        "BANCO PLEGABLE",
+        "CALZADO",
+        "SANDALIA"
+    ],
     "excepciones": [
         {
             "nombre": "Excepción NOM-004",
@@ -55,7 +76,8 @@
                 "MOCHILA",
                 "CANGURERA",
                 "RIÑONERA",
-                "CINTURONES"
+                "CINTURONES",
+                "TOLDO"
             ],
             "resultado": "ADHERIBLE"
         },
@@ -96,6 +118,36 @@
                 "CANGURERA"
             ],
             "resultado": "ADHERIBLE"
+        }
+    ],
+    "equivalencias_pedimento": [
+        {
+            "numero": "4",
+            "norma": "NOM-004-SE-2021"
+        },
+        {
+            "numero": "15",
+            "norma": "NOM-015-SCFI-2007"
+        },
+        {
+            "numero": "20",
+            "norma": "NOM-020-SCFI-1997"
+        },
+        {
+            "numero": "24",
+            "norma": "NOM-024-SCFI-2013"
+        },
+        {
+            "numero": "50",
+            "norma": "NOM-050-SCFI-2004"
+        },
+        {
+            "numero": "141",
+            "norma": "NOM-141-SSA1/SCFI-2012"
+        },
+        {
+            "numero": "189",
+            "norma": "NOM-189-SSA1/SCFI-2018"
         }
     ]
 }

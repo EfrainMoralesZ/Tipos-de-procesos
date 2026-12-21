@@ -30,6 +30,8 @@ def cargar_excel(path, columnas_requeridas=None):
         raise FileNotFoundError(f"No se encontró el archivo: {path}")
     engine = 'xlrd' if path.lower().endswith('.xls') else 'openpyxl'
     df = pd.read_excel(path, engine=engine)
+    # Ignorar filas y columnas completamente vacías
+    df = df.dropna(how='all').dropna(axis=1, how='all')
     if columnas_requeridas and not set(columnas_requeridas).issubset(df.columns):
         raise ValueError(f"Faltan columnas requeridas en {path}")
     return df
@@ -400,7 +402,11 @@ def procesar_reporte(reporte_path, pedimento_path=None, destinos_path=None):
         df_items[num_parte_col] = df_items[num_parte_col].astype(str)
         df_base['EAN'] = df_base['EAN'].astype(str)
         df_codigos_cumple['ITEM'] = df_codigos_cumple['ITEM'].astype(str)
-        df_reporte[num_parte_col] = df_reporte[num_parte_col].astype(str).str.strip()
+        # Normalizar NUM. PARTE a entero en texto: si alguna celda viene vacía, pandas lee la
+        # columna como decimal (4976499.0) y no cruzaría con los items (4976499)
+        num_parte = pd.to_numeric(df_reporte[num_parte_col], errors='coerce')
+        df_reporte = df_reporte[num_parte.notna()].copy()
+        df_reporte[num_parte_col] = num_parte.dropna().astype('int64').astype(str)
 
         # Merge para obtener toda la información en un solo DataFrame
         df_result = df_items.merge(df_base, left_on=num_parte_col, right_on='EAN', how='left')
@@ -647,10 +653,11 @@ def procesar_reporte(reporte_path, pedimento_path=None, destinos_path=None):
 
     except Exception as e: messagebox.showerror("Error", f"Ocurrió un problema:\n{e}")
 
-# Tipos de archivo: FH lleva reporte de cajas + pedimento; MIMPO solo el reporte de cajas
+# Tipos de archivo: (tipo, descripción, pide pedimento, CLP/SHU obligatorio)
+# FH: reporte de cajas + CLP o SHU obligatorios; la tabla del pedimento es opcional
 TIPOS_ARCHIVO = [
-    ("FH", "Reporte de cajas + tabla del pedimento + CLP o SHU", True),
-    ("MIMPO", "Reporte de cajas + CLP o SHU", False),
+    ("FH", "Reporte de cajas + CLP o SHU\n+ tabla del pedimento (opcional)", True, True),
+    ("MIMPO", "Reporte de cajas + CLP o SHU", False, False),
 ]
 
 def seleccionar_reporte():
@@ -666,14 +673,14 @@ def seleccionar_reporte():
     opciones.pack(fill="x", padx=24)
     opciones.grid_columnconfigure((0, 1), weight=1)
 
-    def elegir(tipo, con_pedimento):
+    def elegir(tipo, con_pedimento, destinos_obligatorio):
         win.destroy()
-        seleccionar_archivos(tipo, con_pedimento)
+        seleccionar_archivos(tipo, con_pedimento, destinos_obligatorio)
 
-    for i, (tipo, descripcion, con_pedimento) in enumerate(TIPOS_ARCHIVO):
+    for i, (tipo, descripcion, con_pedimento, destinos_obligatorio) in enumerate(TIPOS_ARCHIVO):
         col = ctk.CTkFrame(opciones, fg_color="transparent")
         col.grid(row=0, column=i, sticky="ew", padx=6)
-        boton(col, tipo, lambda t=tipo, p=con_pedimento: elegir(t, p),
+        boton(col, tipo, lambda t=tipo, p=con_pedimento, d=destinos_obligatorio: elegir(t, p, d),
               "primario" if con_pedimento else "oscuro", height=44,
               font=fuente(15, "bold")).pack(fill="x")
         ctk.CTkLabel(col, text=descripcion, font=fuente(11), text_color=COLOR_TEXTO_SEC,
@@ -681,7 +688,7 @@ def seleccionar_reporte():
 
     boton(win, "Cancelar", win.destroy, "secundario", height=30, width=120).pack(pady=(18, 0))
 
-def seleccionar_archivos(tipo, con_pedimento):
+def seleccionar_archivos(tipo, con_pedimento, destinos_obligatorio=False):
     ruta = filedialog.askopenfilename(
         title=f"{tipo} - Seleccionar REPORTE DE CAJAS",
         filetypes=[("Archivos Excel", "*.xlsx *.xls")]
@@ -690,18 +697,18 @@ def seleccionar_archivos(tipo, con_pedimento):
         return
     pedimento = None
     if con_pedimento:
+        # Opcional: si se cancela, se usa la norma que trae el reporte
         pedimento = filedialog.askopenfilename(
-            title=f"{tipo} - Seleccionar PEDIMENTO (hoja con CODIGO y NORMA UVA)",
+            title=f"{tipo} - Seleccionar PEDIMENTO (opcional, cancela para omitirlo)",
             filetypes=[("Archivos Excel", "*.xlsx *.xls")]
         )
-        if not pedimento and not messagebox.askyesno(
-                "Sin pedimento", "No se seleccionó el pedimento.\n\n"
-                                 "¿Generar el tipo de proceso con la norma que trae el reporte?"):
-            return
     destinos = filedialog.askopenfilename(
         title=f"{tipo} - Seleccionar CLP o SHU (ITEM CODE y tienda destino)",
         filetypes=[("Archivos Excel", "*.xlsx *.xls")]
     )
+    if not destinos and destinos_obligatorio:
+        messagebox.showwarning("Falta CLP / SHU", f"En {tipo} el archivo CLP o SHU es obligatorio.")
+        return
     if not destinos and not messagebox.askyesno(
             "Sin CLP / SHU", "No se seleccionó el archivo CLP o SHU.\n\n"
                              "¿Generar el tipo de proceso sin la columna TIENDA?"):
