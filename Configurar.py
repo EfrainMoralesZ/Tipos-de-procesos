@@ -1,4 +1,5 @@
 import os, sys
+import threading
 import json
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -89,6 +90,13 @@ def configurar_rutas(parent=None):
         parent.withdraw()
 
     ventana = E.nueva_ventana(parent, "Configuración de Rutas", 600, 590)
+    procesando = set()  # tipos cuyo Excel se está convirtiendo en segundo plano
+
+    def cerrar_ventana():
+        if procesando:
+            return  # no cerrar a mitad de una conversión
+        ventana.destroy()
+    ventana.protocol("WM_DELETE_WINDOW", cerrar_ventana)
 
     # --- Funciones internas ---
     import shutil
@@ -107,26 +115,52 @@ def configurar_rutas(parent=None):
             else:
                 destino = os.path.abspath(os.path.join(CONFIG_DIR, os.path.basename(archivo)))
 
-            try:
-                shutil.copy2(archivo, destino)
-                df = pd.read_excel(destino, engine='openpyxl')
-                # Convertir a JSON en carpeta Datos
-                nombre_json = os.path.splitext(os.path.basename(destino))[0] + ".json"
-                json_path = os.path.abspath(os.path.join(CONFIG_DIR, nombre_json))
-                df.to_json(json_path, orient="records", force_ascii=False, indent=4)
-                messagebox.showinfo("✅ Conversión exitosa", f"Archivo copiado y convertido a JSON:\n{os.path.basename(json_path)}", parent=ventana)
-                # Guardar ruta absoluta en config
-                config["rutas"][tipo] = destino
-            except Exception as e:
-                messagebox.showwarning("⚠ Advertencia", f"No se pudo copiar o convertir a JSON:\n{str(e)}", parent=ventana)
+            nombre_json = os.path.splitext(os.path.basename(destino))[0] + ".json"
+            json_path = os.path.abspath(os.path.join(CONFIG_DIR, nombre_json))
+            engine = 'xlrd' if archivo.lower().endswith('.xls') else 'openpyxl'
+            resultado = {}
 
-            # Actualizar interfaz
-            nombre_archivo = os.path.basename(destino)
-            if len(nombre_archivo) > 30:
-                nombre_archivo = nombre_archivo[:27] + "..."
-            mostrar_archivo(label_widget, button_widget, nombre_archivo)
-            guardar_configuracion(config)
-            actualizar_estado()
+            def convertir():
+                # Corre en un hilo aparte: leer un Excel grande tarda varios segundos y,
+                # hecho en el hilo de la interfaz, dejaba la ventana "No responde".
+                try:
+                    shutil.copy2(archivo, destino)
+                    df = pd.read_excel(destino, engine=engine)
+                    df.to_json(json_path, orient="records", force_ascii=False, indent=4)
+                except Exception as e:
+                    resultado["error"] = e
+
+            hilo = threading.Thread(target=convertir, daemon=True)
+            procesando.add(tipo)
+            label_widget.configure(text="  Procesando archivo, espera...", text_color=E.COLOR_TEXTO_SEC)
+            for b in (btn_codigos, btn_base, btn_limpiar, btn_cerrar):
+                b.configure(state="disabled")
+            hilo.start()
+
+            def esperar():
+                if not ventana.winfo_exists():
+                    return
+                if hilo.is_alive():
+                    ventana.after(150, esperar)
+                    return
+                procesando.discard(tipo)
+                for b in (btn_codigos, btn_base, btn_limpiar, btn_cerrar):
+                    b.configure(state="normal")
+                if "error" in resultado:
+                    messagebox.showwarning("⚠ Advertencia", f"No se pudo copiar o convertir a JSON:\n{resultado['error']}", parent=ventana)
+                else:
+                    config["rutas"][tipo] = destino
+                    guardar_configuracion(config)
+                    messagebox.showinfo("✅ Conversión exitosa", f"Archivo copiado y convertido a JSON:\n{os.path.basename(json_path)}", parent=ventana)
+                # Refleja lo que realmente quedó configurado
+                ruta = config["rutas"].get(tipo, "")
+                nombre_archivo = os.path.basename(ruta) if ruta else ""
+                if len(nombre_archivo) > 30:
+                    nombre_archivo = nombre_archivo[:27] + "..."
+                mostrar_archivo(label_widget, button_widget, nombre_archivo)
+                actualizar_estado()
+
+            ventana.after(150, esperar)
 
     def mostrar_archivo(label_widget, button_widget, nombre_archivo):
         """Refleja en la sección si hay archivo seleccionado o no."""
@@ -218,8 +252,10 @@ def configurar_rutas(parent=None):
     # Botones de acción
     btn_frame = ctk.CTkFrame(main_frame, fg_color="transparent")
     btn_frame.pack(fill="x")
-    E.boton(btn_frame, "Cerrar", ventana.destroy, "oscuro", "x", width=130).pack(side="right")
-    E.boton(btn_frame, "Limpiar configuración", limpiar_configuracion, "secundario", "basura").pack(side="right", padx=(0, 10))
+    btn_cerrar = E.boton(btn_frame, "Cerrar", cerrar_ventana, "oscuro", "x", width=130)
+    btn_cerrar.pack(side="right")
+    btn_limpiar = E.boton(btn_frame, "Limpiar configuración", limpiar_configuracion, "secundario", "basura")
+    btn_limpiar.pack(side="right", padx=(0, 10))
 
     # Actualizar estado inicial
     actualizar_estado()
